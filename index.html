@@ -43,13 +43,16 @@
 </head>
 <body class="bg-noir-950 text-white selection:bg-gold-500 selection:text-black">
 
+    <!-- Interactive Agentic Blueprint Particle Backdrop -->
+    <canvas id="agentic-bg-canvas" aria-hidden="true"></canvas>
+
     <!-- ========================================== -->
     <!-- TOP NOTIFICATION BANNER -->
     <!-- ========================================== -->
-    <aside aria-label="Announcement" class="bg-gradient-to-r from-gold-900 via-gold-700 to-gold-900 text-gold-200 text-[10px] sm:text-xs py-1.5 px-3 text-center font-bold tracking-wider uppercase border-b border-gold-500/30 flex items-center justify-center space-x-2">
-        <i data-lucide="sparkles" class="w-3.5 h-3.5 text-gold-400"></i>
-        <span>FREE EXPRESS COURIER ON ALL ORDERS ACROSS INDIA</span>
-        <span class="hidden sm:inline">• 35% PURE PERFUME</span>
+    <aside aria-label="Announcement" class="bg-gradient-to-r from-noir-900 via-gold-900/70 to-noir-900 text-gold-200 text-[10px] sm:text-xs py-1.5 px-3 text-center font-bold tracking-wider uppercase border-b border-gold-500/30 flex items-center justify-center space-x-2">
+        <span class="w-1.5 h-1.5 rounded-full bg-sky-400 animate-pulse flex-shrink-0"></span>
+        <span>FREE EXPRESS COURIER ACROSS INDIA</span>
+        <span class="hidden sm:inline text-sky-300/80">• LIVE AGENTIC STUDIO • 35% PURE PERFUME</span>
     </aside>
 
     <!-- ========================================== -->
@@ -89,8 +92,13 @@
                 <a href="#craft-section" class="hover:text-gold-400 transition">Our Craft</a>
             </nav>
 
-            <!-- Right: Sound Toggle and Shopping Bag (Fully responsive, no overflow) -->
-            <div class="flex items-center space-x-1.5 sm:space-x-3 flex-shrink-0">
+            <!-- Right: Live Build Trigger, Sound Toggle and Shopping Bag (Fully responsive, no overflow) -->
+            <div class="flex items-center space-x-1.5 sm:space-x-2.5 flex-shrink-0">
+                <button onclick="replayAgenticBuild()" id="replay-build-btn" class="h-8 sm:h-auto sm:px-3 sm:py-2 px-2 glass-panel rounded-xl text-sky-300 hover:text-white border border-sky-400/35 hover:border-gold-400 transition flex items-center justify-center space-x-1.5 text-[10px] font-mono font-bold uppercase cursor-pointer active:scale-95" title="Replay Agentic Build Effect">
+                    <i data-lucide="zap" class="w-3.5 h-3.5 text-sky-400"></i>
+                    <span class="hidden md:inline">REPLAY BUILD</span>
+                </button>
+
                 <button onclick="toggleSound()" id="sound-btn" class="w-8 h-8 sm:w-auto sm:px-2.5 sm:py-2 glass-panel rounded-xl text-gold-400 hover:text-white transition flex items-center justify-center space-x-1.5 text-xs font-bold" title="Toggle Tactile Audio">
                     <i data-lucide="volume-2" id="sound-icon" class="w-3.5 h-3.5 sm:w-4 sm:h-4"></i>
                     <span class="hidden lg:inline text-[10px]">SOUND ON</span>
@@ -121,34 +129,77 @@
     <section id="giftbox-section" class="relative pt-6 sm:pt-12 pb-12 sm:pb-20 overflow-hidden">
         <div class="max-w-7xl mx-auto px-4 sm:px-6">
             
-            <!-- Hero Title & Positioning -->
-            <div class="text-center max-w-3xl mx-auto mb-8 sm:mb-12 space-y-3">
-                <div class="inline-flex items-center space-x-2 px-3.5 py-1.5 rounded-full glass-panel border border-gold-500/40 text-gold-300 text-[10px] sm:text-xs font-mono uppercase tracking-widest">
-                    <span class="w-2 h-2 rounded-full bg-gold-400 animate-ping"></span>
-                    <span>CUSTOM 3-PERFUME GIFT BOX • 35% PURE PERFUME</span>
+            <!-- Hero Title & Agentic Studio Positioning -->
+            <div class="text-center max-w-3xl mx-auto mb-6 sm:mb-10 space-y-3">
+                <div class="inline-flex items-center space-x-2 px-3.5 py-1.5 rounded-full glass-panel border border-sky-400/35 text-gold-200 text-[10px] sm:text-xs font-mono uppercase tracking-widest shadow-[0_0_20px_rgba(56,189,248,0.12)]">
+                    <span class="w-2 h-2 rounded-full bg-sky-400 animate-ping"></span>
+                    <span>AGENTIC SCENT STUDIO • 35% PURE PERFUME</span>
                 </div>
                 <h1 class="font-cinzel text-3xl sm:text-5xl lg:text-6xl font-black text-white tracking-tight uppercase leading-tight">
                     BUILD YOUR <span class="gold-gradient-text">GIFT BOX.</span>
                 </h1>
                 <p class="text-xs sm:text-base text-gray-300 font-light max-w-2xl mx-auto leading-relaxed">
-                    Select any 3 signature luxury perfumes. Drag and drop into the velvet slots below (or tap on phone), wrap in handcrafted silk ribbon, and add your personalized gift message.
+                    Let our smart studio auto-build your 3-perfume box in seconds, or drag and tap bottles directly into the slots below.
                 </p>
 
-                <!-- Mobile Quick Helper Banner -->
-                <div class="inline-flex items-center space-x-2 text-[11px] text-gold-400/90 font-mono bg-gold-500/10 px-3 py-1 rounded-full border border-gold-500/20">
-                    <i data-lucide="sparkles" class="w-3.5 h-3.5 text-gold-400"></i>
-                    <span>Drag bottles into box slots or tap to place • Instant mobile touch support</span>
+                <!-- Quick Studio Status & Actions -->
+                <div class="flex flex-wrap items-center justify-center gap-2 pt-1">
+                    <div class="inline-flex items-center space-x-2 text-[10px] sm:text-[11px] text-gold-300 font-mono bg-gold-500/10 px-3 py-1 rounded-full border border-gold-500/25">
+                        <i data-lucide="sparkles" class="w-3.5 h-3.5 text-gold-400"></i>
+                        <span>Drag bottles or tap to place • Live box pricing</span>
+                    </div>
+                    <button onclick="runAgenticGiftBoxBuild('smart')" class="inline-flex items-center space-x-1.5 text-[10px] sm:text-[11px] text-sky-300 hover:text-black hover:bg-sky-400 font-mono font-bold bg-sky-500/10 px-3 py-1 rounded-full border border-sky-400/40 transition cursor-pointer active:scale-95">
+                        <i data-lucide="cpu" class="w-3.5 h-3.5"></i>
+                        <span>Auto-Build My Box</span>
+                    </button>
                 </div>
             </div>
 
             <!-- The Gift Box Studio Layout: Left Box Stage (7 cols) + Right Customizer & Checkout (5 cols) -->
-            <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 sm:gap-8 items-start">
                 
-                <!-- Left: Physical Luxury Coffret Box with 3 Velvet Slots + Scent Tray -->
-                <div class="lg:col-span-7 space-y-5">
+                <!-- Left: Agentic Auto-Build HUD + Spec Bar + 3D Gift Box Stage + Scent Tray -->
+                <div class="lg:col-span-7 space-y-4 sm:space-y-5">
+
+                    <!-- LIVE AGENTIC BUILD HUD BAR (1-Tap Auto-Build Presets & Live Step Status) -->
+                    <div id="agent-hud-bar" class="agent-hud-bar agent-module p-3 sm:p-4 rounded-2xl space-y-2.5" data-agent-step="0">
+                        <div class="flex items-center justify-between gap-2">
+                            <div class="flex items-center space-x-2 min-w-0">
+                                <span id="agent-status-dot" class="w-2 h-2 rounded-full bg-emerald-400 flex-shrink-0 shadow-[0_0_8px_rgba(16,185,129,0.9)]"></span>
+                                <span id="agent-status-text" class="text-[10px] sm:text-xs font-mono font-bold text-sky-200 truncate">
+                                    AGENT READY • Tap a style to auto-build your 3 bottles
+                                </span>
+                            </div>
+                            <span id="agent-step-badge" class="px-2 py-0.5 rounded bg-sky-500/15 border border-sky-400/30 text-[9px] font-mono font-bold text-sky-300 flex-shrink-0 uppercase">
+                                LIVE
+                            </span>
+                        </div>
+
+                        <!-- Live Build Progress Bar -->
+                        <div id="agent-build-progress-track">
+                            <div id="agent-build-progress-fill" style="width: 100%;"></div>
+                        </div>
+
+                        <!-- 1-Tap Mood Auto-Build Buttons -->
+                        <div class="flex items-center space-x-1.5 overflow-x-auto no-scrollbar pt-0.5">
+                            <span class="text-[9px] font-mono text-gray-400 uppercase flex-shrink-0 mr-1">Auto-Build:</span>
+                            <button onclick="runAgenticGiftBoxBuild('bold')" id="preset-btn-bold" class="agent-preset-pill px-2.5 py-1.5 rounded-xl text-[10px] font-bold flex items-center space-x-1 cursor-pointer">
+                                <span>🔥 Bold Night</span>
+                            </button>
+                            <button onclick="runAgenticGiftBoxBuild('fresh')" id="preset-btn-fresh" class="agent-preset-pill px-2.5 py-1.5 rounded-xl text-[10px] font-bold flex items-center space-x-1 cursor-pointer">
+                                <span>🌊 Fresh & Cool</span>
+                            </button>
+                            <button onclick="runAgenticGiftBoxBuild('sweet')" id="preset-btn-sweet" class="agent-preset-pill px-2.5 py-1.5 rounded-xl text-[10px] font-bold flex items-center space-x-1 cursor-pointer">
+                                <span>✨ Sweet & Floral</span>
+                            </button>
+                            <button onclick="runAgenticGiftBoxBuild('smart')" id="preset-btn-smart" class="agent-preset-pill px-2.5 py-1.5 rounded-xl text-[10px] font-bold flex items-center space-x-1 cursor-pointer">
+                                <span>🎲 Smart Mix</span>
+                            </button>
+                        </div>
+                    </div>
                     
-                    <!-- COFFRET SPECIFICATION & LUXURY DESIGN SUITE (Directly Above the Box) -->
-                    <div class="glass-panel-deep p-3.5 sm:p-5 rounded-3xl border border-gold-500/35 space-y-3.5 shadow-xl">
+                    <!-- BOX DESIGN SUITE (Directly Above the Box) -->
+                    <div class="agent-module glass-panel-deep p-3.5 sm:p-5 rounded-3xl border border-gold-500/35 space-y-3.5 shadow-xl" data-agent-step="1">
                         
                         <!-- 1. Bottle Size Selector -->
                         <div>
@@ -235,8 +286,8 @@
 
                     </div>
                     
-                    <!-- THE LUXURY COFFRET OPEN PRESENTATION VAULT (Physical 3D Casket Feel) -->
-                    <div id="gift-box-stage" class="relative rounded-3xl p-4 sm:p-7 shadow-[0_35px_90px_rgba(0,0,0,0.98)] transition-all duration-500 box-theme-obsidian">
+                    <!-- THE LUXURY GIFT BOX STAGE -->
+                    <div id="gift-box-stage" class="agent-module relative rounded-3xl p-4 sm:p-7 shadow-[0_35px_90px_rgba(0,0,0,0.98)] transition-all duration-500 box-theme-obsidian" data-agent-step="2">
                         
                         <!-- Brushed 24K Gold Metal Inner Lip Running around open Casket -->
                         <div class="box-casket-rim"></div>
@@ -362,8 +413,8 @@
 
                     </div>
 
-                    <!-- SCENT PALETTE TRAY: DRAGGABLE & TAPPABLE FLACONS WITH CAROUSEL CONTROLS -->
-                    <div class="glass-panel-deep p-4 sm:p-5 rounded-3xl border border-gold-500/30 space-y-3">
+                    <!-- SCENT PALETTE TRAY: DRAGGABLE & TAPPABLE BOTTLES WITH CAROUSEL CONTROLS -->
+                    <div class="agent-module glass-panel-deep p-4 sm:p-5 rounded-3xl border border-gold-500/30 space-y-3" data-agent-step="3">
                         <div class="flex items-center justify-between">
                             <div class="flex items-center space-x-1.5 sm:space-x-2">
                                 <i data-lucide="sparkles" class="w-3.5 h-3.5 text-gold-400"></i>
@@ -398,7 +449,7 @@
                     </div>
 
                     <!-- Checkout & Order Summary Bar (Accessible across all screens) -->
-                    <div class="glass-panel-deep p-4 sm:p-5 rounded-3xl border border-gold-500/35 space-y-3 shadow-xl">
+                    <div class="agent-module glass-panel-deep p-4 sm:p-5 rounded-3xl border border-gold-500/35 space-y-3 shadow-xl" data-agent-step="4">
                         <div class="pb-2.5 border-b border-white/10">
                             <div class="flex items-center justify-between">
                                 <div>
@@ -441,7 +492,7 @@
                 </div>
 
                 <!-- Right: Customizer Controls, Gift Card Engraving, Price & Cart Actions (5 cols) -->
-                <div class="lg:col-span-5 space-y-5 glass-panel-deep p-5 sm:p-7 rounded-3xl border border-gold-500/30 shadow-2xl">
+                <div class="agent-module lg:col-span-5 space-y-5 glass-panel-deep p-5 sm:p-7 rounded-3xl border border-gold-500/30 shadow-2xl" data-agent-step="2">
                     
                     <!-- Title & Box Overview -->
                     <div class="border-b border-white/10 pb-4">
@@ -620,8 +671,8 @@
                 </div>
             </div>
 
-            <!-- Olfactory Visualizer Card -->
-            <div class="max-w-4xl mx-auto glass-panel-deep p-6 sm:p-10 rounded-3xl border border-gold-500/30 space-y-6 shadow-2xl">
+            <!-- Scent Visualizer Card -->
+            <div class="agent-module max-w-4xl mx-auto glass-panel-deep p-6 sm:p-10 rounded-3xl border border-gold-500/30 space-y-6 shadow-2xl" data-agent-step="1">
                 
                 <div class="flex flex-col sm:flex-row sm:items-center justify-between pb-4 border-b border-white/10 gap-2">
                     <div>
@@ -714,25 +765,25 @@
                 </p>
             </div>
 
-            <div class="glass-panel-deep p-6 sm:p-10 rounded-3xl border border-gold-500/30 space-y-6 shadow-2xl">
+            <div class="agent-module glass-panel-deep p-6 sm:p-10 rounded-3xl border border-gold-500/30 space-y-6 shadow-2xl" data-agent-step="1">
                 
                 <!-- Step 1: Vibe / Presence -->
                 <div id="quiz-step-1" class="space-y-3">
                     <label class="text-xs sm:text-sm font-bold uppercase tracking-wider text-gold-300 block">
-                        STEP 1: What presence do you want to project?
+                        STEP 1: What vibe do you want today?
                     </label>
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                         <button onclick="selectQuizAnswer(1, 'wealth')" class="quiz-opt p-3.5 rounded-2xl glass-panel text-left hover:border-gold-500 transition text-xs font-semibold">
-                            ✦ Unstoppable Wealth & Dominance (Leather & Amber)
+                            ✦ Bold & Powerful Presence (Leather & Amber)
                         </button>
                         <button onclick="selectQuizAnswer(1, 'fresh')" class="quiz-opt p-3.5 rounded-2xl glass-panel text-left hover:border-gold-500 transition text-xs font-semibold">
-                            ✦ Clean Beast-Mode Freshness (Ocean & Bergamot)
+                            ✦ Clean Fresh Ocean Feel (Ocean & Citrus)
                         </button>
                         <button onclick="selectQuizAnswer(1, 'seductive')" class="quiz-opt p-3.5 rounded-2xl glass-panel text-left hover:border-gold-500 transition text-xs font-semibold">
-                            ✦ Hypnotic Seduction & Mystery (Vanilla & Amber)
+                            ✦ Warm Evening Glow (Vanilla & Amber)
                         </button>
                         <button onclick="selectQuizAnswer(1, 'aristocratic')" class="quiz-opt p-3.5 rounded-2xl glass-panel text-left hover:border-gold-500 transition text-xs font-semibold">
-                            ✦ Royal Aristocratic Elegance (Iris & Rose)
+                            ✦ Classic Luxury Floral (Iris & Rose)
                         </button>
                     </div>
                 </div>
@@ -740,7 +791,7 @@
                 <!-- Quiz Result Display (Hidden initially) -->
                 <div id="quiz-result" class="hidden space-y-5 pt-4 border-t border-white/10 animate-fade-in">
                     <div class="text-center">
-                        <span class="text-[10px] font-mono text-emerald-400 font-bold uppercase tracking-widest block mb-1">
+                        <span id="quiz-match-badge" class="text-[10px] font-mono text-emerald-400 font-bold uppercase tracking-widest block mb-1">
                             ✓ 99.4% SCENT MATCH FOUND
                         </span>
                         <h3 id="quiz-result-title" class="font-cinzel text-2xl sm:text-3xl font-black text-white uppercase">ONE BILLION</h3>
@@ -774,33 +825,33 @@
             
             <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 sm:gap-8">
                 
-                <div class="glass-panel-deep p-6 sm:p-8 rounded-3xl border border-gold-500/30 space-y-3">
+                <div class="agent-module glass-panel-deep p-6 sm:p-8 rounded-3xl border border-gold-500/30 space-y-3" data-agent-step="0">
                     <div class="w-12 h-12 rounded-2xl bg-gold-500/20 border border-gold-500/40 flex items-center justify-center text-gold-400">
                         <i data-lucide="droplet" class="w-6 h-6"></i>
                     </div>
                     <h3 class="font-cinzel text-lg sm:text-xl font-black text-white uppercase">35% PURE OIL</h3>
                     <p class="text-xs sm:text-sm text-gray-300 font-light leading-relaxed">
-                        Commercial Eau de Parfum is diluted to 12-15% oil. Perfume Kompany is hand-formulated at 35% pure perfume extrait concentration—giving you unmatched longevity and depth.
+                        Regular perfumes are diluted to 12–15% oil. Perfume Kompany uses 35% pure perfume oil—giving you rich scent depth that lasts all day.
                     </p>
                 </div>
 
-                <div class="glass-panel-deep p-6 sm:p-8 rounded-3xl border border-gold-500/30 space-y-3">
+                <div class="agent-module glass-panel-deep p-6 sm:p-8 rounded-3xl border border-gold-500/30 space-y-3" data-agent-step="1">
                     <div class="w-12 h-12 rounded-2xl bg-gold-500/20 border border-gold-500/40 flex items-center justify-center text-gold-400">
                         <i data-lucide="gem" class="w-6 h-6"></i>
                     </div>
-                    <h3 class="font-cinzel text-lg sm:text-xl font-black text-white uppercase">MICRO-BATCH AGED</h3>
+                    <h3 class="font-cinzel text-lg sm:text-xl font-black text-white uppercase">SMALL-BATCH AGED</h3>
                     <p class="text-xs sm:text-sm text-gray-300 font-light leading-relaxed">
-                        Every bottle is aged in temperature-stabilized dark glass vessels for 60 days before hand-decanting. This allows complex woods and resins to mature to peak projection.
+                        Every batch is aged in cool, dark glass tanks for 60 days before hand-pouring. This lets warm woods and amber blend smoothly.
                     </p>
                 </div>
 
-                <div class="glass-panel-deep p-6 sm:p-8 rounded-3xl border border-gold-500/30 space-y-3">
+                <div class="agent-module glass-panel-deep p-6 sm:p-8 rounded-3xl border border-gold-500/30 space-y-3" data-agent-step="2">
                     <div class="w-12 h-12 rounded-2xl bg-gold-500/20 border border-gold-500/40 flex items-center justify-center text-gold-400">
                         <i data-lucide="shield" class="w-6 h-6"></i>
                     </div>
-                    <h3 class="font-cinzel text-lg sm:text-xl font-black text-white uppercase">IFRA COMPLIANT</h3>
+                    <h3 class="font-cinzel text-lg sm:text-xl font-black text-white uppercase">SKIN SAFE QUALITY</h3>
                     <p class="text-xs sm:text-sm text-gray-300 font-light leading-relaxed">
-                        Formulated to international safety standards. Skin-safe, phthalate-free, and cruelty-free. Pure luxury that respects your skin while mesmerizing everyone nearby.
+                        Made to international safety standards. Skin-safe, phthalate-free, and cruelty-free luxury perfume crafted for everyday comfort.
                     </p>
                 </div>
 

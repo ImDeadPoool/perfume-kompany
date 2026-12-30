@@ -895,10 +895,10 @@ function handleSlotDrop(e, slotIndex) {
 function animateSlotDrop(slotIndex) {
     const slotEl = document.getElementById(`coffret-slot-${slotIndex}`);
     if (slotEl) {
-        slotEl.classList.remove("flacon-drop-snap");
+        slotEl.classList.remove("flacon-drop-snap", "slot-agent-scan");
         void slotEl.offsetWidth; // Force reflow
-        slotEl.classList.add("flacon-drop-snap");
-        setTimeout(() => slotEl.classList.remove("flacon-drop-snap"), 500);
+        slotEl.classList.add("flacon-drop-snap", "slot-agent-scan");
+        setTimeout(() => slotEl.classList.remove("flacon-drop-snap", "slot-agent-scan"), 680);
     }
 }
 
@@ -952,15 +952,24 @@ function handleSlotTap(slotIndex) {
     }
 }
 
-function assignPerfumeToSlot(perfumeIndex, slotIndex) {
+function assignPerfumeToSlot(perfumeIndex, slotIndex, silent = false) {
     const perfume = PERFUMES[perfumeIndex];
     if (!perfume) return;
 
     APP.giftBox.slots[slotIndex] = perfume;
-    playSfx('add-to-bag');
+    playSfx(silent ? 'size-switch' : 'add-to-bag');
     renderGiftBox();
     renderScentPaletteTray();
-    showToast(`Placed ${perfume.name} into Slot ${slotIndex + 1}`, "sparkles");
+    if (!silent) {
+        showToast(`Placed ${perfume.name} into Slot ${slotIndex + 1}`, "sparkles");
+        const calc = calculateGiftBoxTotals();
+        if (calc.filledCount === 3) {
+            const saveText = calc.savings > 0 ? ` • Saved ₹${calc.savings}` : "";
+            updateAgentHud(`✓ Gift Box Built (3/3 Bottles)${saveText}`, 100, false, "READY");
+        } else {
+            updateAgentHud(`${calc.filledCount}/3 Bottles Placed • Pick ${3 - calc.filledCount} more`, Math.round((calc.filledCount / 3) * 100), false, `${calc.filledCount}/3`);
+        }
+    }
 }
 
 function removePerfumeFromSlot(slotIndex) {
@@ -969,6 +978,8 @@ function removePerfumeFromSlot(slotIndex) {
     APP.giftBox.slots[slotIndex] = null;
     renderGiftBox();
     renderScentPaletteTray();
+    const calc = calculateGiftBoxTotals();
+    updateAgentHud(`${calc.filledCount}/3 Bottles Placed • Tap or drag to fill Slot ${slotIndex + 1}`, Math.max(15, Math.round((calc.filledCount / 3) * 100)), false, `${calc.filledCount}/3`);
     if (removed) {
         showToast(`Removed ${removed.name} from Slot ${slotIndex + 1}`, "trash-2");
     }
@@ -1187,7 +1198,9 @@ function renderCollectionGrid(filter = 'all') {
         const currentPrice = perfume.prices[selectedSize];
 
         return `
-            <div class="glass-panel-deep rounded-3xl border border-gold-500/20 overflow-hidden flex flex-col justify-between shadow-xl transition-all duration-300 hover:border-gold-500/50 hover:shadow-[0_10px_35px_rgba(212,175,55,0.15)] group">
+            <div class="agent-module agent-built blueprint-card glass-panel-deep rounded-3xl border border-gold-500/20 overflow-hidden flex flex-col justify-between shadow-xl transition-all duration-300 hover:border-gold-500/50 hover:shadow-[0_10px_35px_rgba(212,175,55,0.15)] group" data-agent-step="${originalIndex % 3}">
+                <span class="blueprint-corner top-2 left-2 border-t border-l border-gold-400/60"></span>
+                <span class="blueprint-corner top-2 right-2 border-t border-r border-sky-400/60"></span>
                 
                 <!-- Card Image & Badge Overlay -->
                 <div class="relative w-full h-64 sm:h-72 overflow-hidden bg-black flex items-center justify-center p-3 border-b border-white/10">
@@ -1197,7 +1210,7 @@ function renderCollectionGrid(filter = 'all') {
                         ${perfume.badge}
                     </span>
                     <span class="absolute top-3 right-3 bg-black/80 backdrop-blur-md px-2 py-1 rounded-full text-[9px] font-mono text-emerald-400 font-bold border border-emerald-500/30 uppercase">
-                        35% EXTRAIT
+                        35% PURE OIL
                     </span>
 
                     <button onclick="addPerfumeToGiftBox(${perfume.id})" class="absolute bottom-3 right-3 glass-panel hover:bg-gold-500 hover:text-black text-gold-300 px-3 py-1.5 rounded-xl text-[10px] font-bold uppercase tracking-wider flex items-center space-x-1.5 transition shadow-lg" title="Add this perfume to your 3-perfume Gift Box">
@@ -1221,10 +1234,10 @@ function renderCollectionGrid(filter = 'all') {
                         <span class="px-2 py-0.5 rounded-md bg-white/5 border border-white/10 text-[9px] text-gray-300">Base: ${perfume.notes.base.split(',')[0]}</span>
                     </div>
 
-                    <!-- 3-Tier Volume Selector per Card -->
+                    <!-- 3-Tier Bottle Size Selector per Card -->
                     <div class="space-y-1.5 pt-2 border-t border-white/10">
                         <div class="flex justify-between items-center text-[10px] text-gray-400 font-bold uppercase tracking-wider">
-                            <span>SELECT VOLUME:</span>
+                            <span>SELECT BOTTLE SIZE:</span>
                             <span id="card-size-label-${originalIndex}" class="text-gold-400 font-mono">${selectedSize} ML</span>
                         </div>
                         <div class="grid grid-cols-3 gap-1.5">
@@ -1326,6 +1339,7 @@ function switchPyramidScent(index) {
 // "FIND YOUR SCENT" QUIZ
 // ==========================================
 let quizMatchPerfumeIndex = 0;
+let quizStreamTimer = null;
 
 function selectQuizAnswer(step, choice) {
     playSfx('click');
@@ -1337,12 +1351,41 @@ function selectQuizAnswer(step, choice) {
     else quizMatchPerfumeIndex = 3; // 10000 Wishes
 
     const perfume = PERFUMES[quizMatchPerfumeIndex];
-
     const resultBox = document.getElementById("quiz-result");
-    if (resultBox) {
+    const badgeEl = document.getElementById("quiz-match-badge");
+    const titleEl = document.getElementById("quiz-result-title");
+    const quoteEl = document.getElementById("quiz-result-quote");
+
+    if (resultBox && titleEl && quoteEl) {
+        clearInterval(quizStreamTimer);
         resultBox.classList.remove("hidden");
-        document.getElementById("quiz-result-title").innerText = perfume.name;
-        document.getElementById("quiz-result-quote").innerText = `"${perfume.quote}"`;
+        if (badgeEl) {
+            badgeEl.innerText = "⚡ MATCHING YOUR STYLE...";
+            badgeEl.className = "text-[10px] font-mono text-sky-400 font-bold uppercase tracking-widest block mb-1";
+        }
+        titleEl.innerText = "...";
+        quoteEl.innerText = "";
+        quoteEl.classList.add("agent-cursor");
+
+        setTimeout(() => {
+            if (badgeEl) {
+                badgeEl.innerText = "✓ 99.4% SCENT MATCH FOUND";
+                badgeEl.className = "text-[10px] font-mono text-emerald-400 font-bold uppercase tracking-widest block mb-1";
+            }
+            titleEl.innerText = perfume.name;
+            playSfx('size-switch');
+
+            const fullText = `"${perfume.quote}"`;
+            let charIdx = 0;
+            quizStreamTimer = setInterval(() => {
+                charIdx += 2;
+                quoteEl.innerText = fullText.slice(0, charIdx);
+                if (charIdx >= fullText.length) {
+                    clearInterval(quizStreamTimer);
+                    quoteEl.classList.remove("agent-cursor");
+                }
+            }, 22);
+        }, 320);
     }
 }
 
@@ -1857,16 +1900,279 @@ function dismissSocialProof(e) {
 }
 
 // ==========================================
+// AGENTIC BUILD EFFECT & AUTO-BUILD STUDIO ENGINE
+// ==========================================
+let agentBuildTimers = [];
+let agentObserver = null;
+
+function clearAgenticBuildTimers() {
+    agentBuildTimers.forEach(t => clearTimeout(t));
+    agentBuildTimers = [];
+}
+
+function updateAgentHud(statusText, progressPct, isBuilding = false, badgeLabel = "LIVE") {
+    const hud = document.getElementById("agent-hud-bar");
+    const textEl = document.getElementById("agent-status-text");
+    const dotEl = document.getElementById("agent-status-dot");
+    const badgeEl = document.getElementById("agent-step-badge");
+    const fillEl = document.getElementById("agent-build-progress-fill");
+
+    if (hud) {
+        if (isBuilding) hud.classList.add("is-building");
+        else hud.classList.remove("is-building");
+    }
+    if (textEl) textEl.innerText = statusText;
+    if (badgeEl) badgeEl.innerText = badgeLabel;
+    if (fillEl) fillEl.style.width = `${progressPct}%`;
+    if (dotEl) {
+        dotEl.className = isBuilding
+            ? "w-2 h-2 rounded-full bg-sky-400 flex-shrink-0 animate-ping shadow-[0_0_10px_rgba(56,189,248,0.95)]"
+            : "w-2 h-2 rounded-full bg-emerald-400 flex-shrink-0 shadow-[0_0_8px_rgba(16,185,129,0.9)]";
+    }
+}
+
+const AGENTIC_PRESETS = {
+    bold: {
+        label: "Bold Night",
+        slots: [0, 3, 2], // One Billion, 10000 Wishes, Paradoxe
+        finish: "obsidian",
+        ribbon: "gold"
+    },
+    fresh: {
+        label: "Fresh & Cool",
+        slots: [1, 4, 0], // Bleu Mist, Eterna Flora, One Billion
+        finish: "emerald",
+        ribbon: "noir"
+    },
+    sweet: {
+        label: "Sweet & Floral",
+        slots: [3, 4, 2], // 10000 Wishes, Eterna Flora, Paradoxe
+        finish: "alabaster",
+        ribbon: "ruby"
+    },
+    smart: {
+        label: "Smart Mix",
+        slots: [0, 1, 3], // One Billion, Bleu Mist, 10000 Wishes
+        finish: "obsidian",
+        ribbon: "gold"
+    }
+};
+
+function runAgenticGiftBoxBuild(mode = 'smart') {
+    clearAgenticBuildTimers();
+
+    // Update active preset pill highlight
+    document.querySelectorAll(".agent-preset-pill").forEach(btn => btn.classList.remove("active"));
+    const activeBtn = document.getElementById(`preset-btn-${mode}`);
+    if (activeBtn) activeBtn.classList.add("active");
+
+    let preset = AGENTIC_PRESETS[mode] || AGENTIC_PRESETS.smart;
+
+    // For 'smart', pick a fresh balanced random trio if called multiple times
+    let slotIndices = [...preset.slots];
+    if (mode === 'smart') {
+        const pool = [0, 1, 2, 3, 4];
+        for (let i = pool.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [pool[i], pool[j]] = [pool[j], pool[i]];
+        }
+        slotIndices = pool.slice(0, 3);
+    }
+
+    // Smoothly bring Gift Box Stage into view on mobile if scrolled down
+    const stage = document.getElementById("gift-box-stage");
+    if (stage && window.scrollY > stage.offsetTop + 180) {
+        stage.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+
+    // Step 1: Prepare Box & Color Theme
+    APP.giftBox.slots = [null, null, null];
+    selectBoxFinish(preset.finish);
+    selectRibbonStyle(preset.ribbon);
+    renderGiftBox();
+    renderScentPaletteTray();
+    updateAgentHud(`Step 1/4: Setting ${preset.label} box style & ribbon...`, 22, true, "STEP 1/4");
+
+    // Step 2: Place Bottle 1
+    agentBuildTimers.push(setTimeout(() => {
+        const pIdx = slotIndices[0];
+        assignPerfumeToSlot(pIdx, 0, true);
+        animateSlotDrop(0);
+        updateAgentHud(`Step 2/4: Placing ${PERFUMES[pIdx].name} into Slot 1...`, 50, true, "STEP 2/4");
+    }, 360));
+
+    // Step 3: Place Bottle 2
+    agentBuildTimers.push(setTimeout(() => {
+        const pIdx = slotIndices[1];
+        assignPerfumeToSlot(pIdx, 1, true);
+        animateSlotDrop(1);
+        updateAgentHud(`Step 3/4: Placing ${PERFUMES[pIdx].name} into Slot 2...`, 78, true, "STEP 3/4");
+    }, 740));
+
+    // Step 4: Place Bottle 3 & Finalize Price Math
+    agentBuildTimers.push(setTimeout(() => {
+        const pIdx = slotIndices[2];
+        assignPerfumeToSlot(pIdx, 2, true);
+        animateSlotDrop(2);
+        const calc = calculateGiftBoxTotals();
+        const saveText = calc.savings > 0 ? ` • Saved ₹${calc.savings}` : "";
+        updateAgentHud(`✓ ${preset.label} Box Built (3/3)${saveText}`, 100, false, "READY");
+        playSfx('add-to-bag');
+        showToast(`${preset.label} Box Ready!`, "sparkles");
+    }, 1120));
+}
+
+function triggerModuleBuildAnimation(el, delayMs = 0) {
+    if (!el) return;
+    el.classList.add("agent-wireframe");
+    el.classList.remove("agent-building", "agent-built", "agent-scan-active");
+
+    setTimeout(() => {
+        el.classList.remove("agent-wireframe");
+        el.classList.add("agent-building", "agent-scan-active");
+
+        setTimeout(() => {
+            el.classList.remove("agent-building", "agent-scan-active");
+            el.classList.add("agent-built");
+        }, 720);
+    }, delayMs);
+}
+
+function initAgenticAssembly() {
+    const modules = document.querySelectorAll(".agent-module");
+    if (!modules.length) return;
+
+    if (!('IntersectionObserver' in window)) {
+        modules.forEach((m, idx) => triggerModuleBuildAnimation(m, idx * 90));
+        return;
+    }
+
+    if (agentObserver) agentObserver.disconnect();
+
+    agentObserver = new IntersectionObserver((entries) => {
+        entries.forEach(entry => {
+            if (entry.isIntersecting) {
+                const el = entry.target;
+                if (el.dataset.agentAnimated === "true") return;
+                el.dataset.agentAnimated = "true";
+                const stepDelay = (parseInt(el.dataset.agentStep || "0", 10) % 4) * 110;
+                triggerModuleBuildAnimation(el, stepDelay);
+                agentObserver.unobserve(el);
+            }
+        });
+    }, { threshold: 0.08, rootMargin: "0px 0px -20px 0px" });
+
+    modules.forEach(el => {
+        el.dataset.agentAnimated = "false";
+        el.classList.add("agent-wireframe");
+        agentObserver.observe(el);
+    });
+}
+
+function replayAgenticBuild() {
+    playSfx('click');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+
+    const modules = document.querySelectorAll(".agent-module");
+    modules.forEach((el, idx) => {
+        el.dataset.agentAnimated = "true";
+        const delay = Math.min(idx, 5) * 115;
+        triggerModuleBuildAnimation(el, delay);
+    });
+
+    setTimeout(() => {
+        runAgenticGiftBoxBuild('smart');
+    }, 260);
+}
+
+function initAgenticBackdrop() {
+    const canvas = document.getElementById("agentic-bg-canvas");
+    if (!canvas) return;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return;
+
+    let width = window.innerWidth;
+    let height = window.innerHeight;
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+    function resize() {
+        width = window.innerWidth;
+        height = window.innerHeight;
+        canvas.width = Math.floor(width * dpr);
+        canvas.height = Math.floor(height * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+    resize();
+    window.addEventListener("resize", resize, { passive: true });
+
+    const nodeCount = width < 640 ? 22 : 40;
+    const nodes = Array.from({ length: nodeCount }, (_, i) => ({
+        x: Math.random() * width,
+        y: Math.random() * height,
+        vx: (Math.random() - 0.5) * 0.35,
+        vy: (Math.random() - 0.5) * 0.35,
+        r: Math.random() * 1.4 + 0.8,
+        gold: i % 3 !== 0
+    }));
+
+    function drawFrame() {
+        if (!document.hidden) {
+            ctx.clearRect(0, 0, width, height);
+
+            for (let i = 0; i < nodes.length; i++) {
+                const a = nodes[i];
+                a.x += a.vx;
+                a.y += a.vy;
+
+                if (a.x < 0 || a.x > width) a.vx *= -1;
+                if (a.y < 0 || a.y > height) a.vy *= -1;
+
+                // Draw subtle glowing dot
+                ctx.beginPath();
+                ctx.arc(a.x, a.y, a.r, 0, Math.PI * 2);
+                ctx.fillStyle = a.gold ? "rgba(245, 208, 97, 0.42)" : "rgba(56, 189, 248, 0.32)";
+                ctx.fill();
+
+                // Connect close neighbors softly
+                for (let j = i + 1; j < nodes.length; j++) {
+                    const b = nodes[j];
+                    const dx = a.x - b.x;
+                    const dy = a.y - b.y;
+                    const distSq = dx * dx + dy * dy;
+                    const maxDist = width < 640 ? 115 : 145;
+                    if (distSq < maxDist * maxDist) {
+                        const alpha = (1 - Math.sqrt(distSq) / maxDist) * 0.14;
+                        ctx.beginPath();
+                        ctx.moveTo(a.x, a.y);
+                        ctx.lineTo(b.x, b.y);
+                        ctx.strokeStyle = a.gold
+                            ? `rgba(212, 175, 55, ${alpha.toFixed(3)})`
+                            : `rgba(56, 189, 248, ${(alpha * 0.85).toFixed(3)})`;
+                        ctx.lineWidth = 0.7;
+                        ctx.stroke();
+                    }
+                }
+            }
+        }
+        requestAnimationFrame(drawFrame);
+    }
+
+    requestAnimationFrame(drawFrame);
+}
+
+// ==========================================
 // APPLICATION INITIALIZATION
 // ==========================================
 window.addEventListener("DOMContentLoaded", () => {
     loadCartFromStorage();
+    initAgenticBackdrop();
     initGiftBoxStudio();
     renderCollectionGrid('all');
     renderPyramidPills();
     switchPyramidScent(0);
     renderCartUI();
     initSocialProof();
+    initAgenticAssembly();
 
     // Trigger Lucide icons
     if (typeof lucide !== 'undefined') {
